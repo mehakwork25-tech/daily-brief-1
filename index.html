@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Daily Brief"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Daily Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a0a;--surface:#141414;--surface2:#1c1c1c;
+  --border:rgba(255,255,255,0.07);--text:#f0ece4;--muted:#6b6760;
+  --accent:#e8d5a3;--accent2:#a89878;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+
+.header{padding:calc(var(--safe-top)+16px) 20px 0;flex-shrink:0;background:var(--bg)}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.app-title{font-family:'DM Serif Display',serif;font-size:26px;letter-spacing:-0.5px}
+.app-title span{color:var(--accent);font-style:italic}
+.date-chip{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;padding-top:4px}
+.key-btn{background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:10px;font-family:'DM Mono',monospace;padding:5px 10px;cursor:pointer;white-space:nowrap;flex-shrink:0;line-height:1.4}
+.key-btn.set{border-color:rgba(232,213,163,0.3);color:var(--accent2)}
+
+.progress-wrap{margin-bottom:16px}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:6px}
+.progress-label span{font-size:10px;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;font-family:'DM Mono',monospace}
+.pbar{height:2px;background:var(--surface2);border-radius:1px;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:1px;transition:width 1s ease}
+
+.tabs-scroll{overflow-x:auto;display:flex;gap:8px;padding-bottom:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs-scroll::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;font-size:11px;font-weight:500;letter-spacing:0.5px;text-transform:uppercase;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s;font-family:'Syne',sans-serif}
+.tab.on{background:var(--accent);color:#0a0a0a;border-color:var(--accent);font-weight:700}
+
+.scroll-area{flex:1;overflow-y:auto;padding:4px 20px calc(var(--safe-bot)+80px);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll-area::-webkit-scrollbar{display:none}
+.panel{display:none;animation:fadeUp 0.3s ease}
+.panel.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent)}
+.card-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tag{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:20px;font-family:'DM Mono',monospace}
+.src-link{font-size:10px;color:var(--muted);text-decoration:none;font-family:'DM Mono',monospace}
+.src-link:hover{color:var(--accent)}
+.headline{font-family:'DM Serif Display',serif;font-size:18px;line-height:1.3;color:var(--text);margin-bottom:10px;letter-spacing:-0.2px}
+.summary{font-size:13px;line-height:1.65;color:var(--muted);margin-bottom:10px}
+.why-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:4px;font-family:'DM Mono',monospace}
+.why{font-size:13px;line-height:1.65;color:#b8b0a0;margin-bottom:12px}
+.sowhat{border-left:2px solid var(--accent2);padding:8px 12px;margin-bottom:14px;border-radius:0 8px 8px 0;background:rgba(232,213,163,0.04)}
+.sowhat-label{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:3px;font-family:'DM Mono',monospace}
+.sowhat-text{font-size:13px;line-height:1.6;color:var(--accent);font-weight:500}
+.deep-btn{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:12px;font-family:'Syne',sans-serif;font-weight:500;cursor:pointer;text-align:center;transition:all 0.2s}
+.deep-btn:active{background:var(--surface);transform:scale(0.98)}
+
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;padding:12px 20px calc(var(--safe-bot)+12px);background:linear-gradient(transparent,var(--bg) 30%);display:flex;justify-content:center;pointer-events:none;z-index:10}
+.refresh-btn{pointer-events:all;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:12px;font-family:'Syne',sans-serif;font-weight:500;letter-spacing:0.5px;padding:12px 28px;border-radius:30px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:8px}
+.refresh-btn:disabled{opacity:0.4;cursor:default}
+.refresh-btn:not(:disabled):active{transform:scale(0.97)}
+.spin{display:inline-block}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.spinning{animation:rotate 1s linear infinite}
+
+.loading{padding:40px 0;text-align:center}
+.loading-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);display:inline-block;margin:0 3px;animation:pulse 1.2s ease-in-out infinite}
+.loading-dot:nth-child(2){animation-delay:0.2s}
+.loading-dot:nth-child(3){animation-delay:0.4s}
+@keyframes pulse{0%,100%{opacity:0.2;transform:scale(0.8)}50%{opacity:1;transform:scale(1)}}
+.loading p{font-size:12px;color:var(--muted);margin-top:12px;font-family:'DM Mono',monospace;letter-spacing:0.5px}
+
+.empty{padding:40px 20px;text-align:center;font-size:13px;color:var(--muted);line-height:1.8}
+.empty strong{color:var(--text);display:block;margin-bottom:8px;font-size:15px}
+
+/* NOTICE BANNER */
+.notice{background:rgba(168,152,120,0.08);border:1px solid rgba(168,152,120,0.2);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:12px;color:var(--muted);line-height:1.6;font-family:'DM Mono',monospace}
+.notice strong{color:var(--accent2)}
+
+/* MODALS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.overlay.hidden{display:none}
+
+.sheet{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:32px 24px calc(var(--safe-bot)+32px);width:100%;max-width:480px}
+.sheet h2{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:6px;color:var(--text);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.free-badge{display:inline-block;background:rgba(15,110,86,0.2);color:#4caf88;border:1px solid rgba(15,110,86,0.3);border-radius:6px;font-size:9px;font-family:'DM Mono',monospace;font-weight:700;letter-spacing:0.8px;padding:2px 8px;text-transform:uppercase}
+.sheet>p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.steps{margin-bottom:20px;display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step-num{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#0a0a0a;font-size:11px;font-weight:700;font-family:'DM Mono',monospace;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.step-text{font-size:12px;color:var(--muted);line-height:1.6}
+.step-text a{color:var(--accent);text-decoration:none;font-weight:600}
+.step-text strong{color:var(--text)}
+.sheet input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:13px;font-family:'DM Mono',monospace;color:var(--text);outline:none;margin-bottom:12px;letter-spacing:0.3px}
+.sheet input:focus{border-color:var(--accent2)}
+.sheet input::placeholder{color:var(--muted)}
+.sheet input.error{border-color:#c0392b}
+.save-btn{width:100%;padding:14px;background:var(--accent);color:#0a0a0a;border:none;border-radius:12px;font-size:14px;font-family:'Syne',sans-serif;font-weight:700;cursor:pointer}
+.modal-note{font-size:11px;color:var(--muted);text-align:center;margin-top:12px;font-family:'DM Mono',monospace;line-height:1.6}
+
+.deeper-sheet{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:24px 24px calc(var(--safe-bot)+24px);width:100%;max-width:480px;max-height:80vh;display:flex;flex-direction:column}
+.deeper-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-shrink:0}
+.deeper-header h3{font-family:'DM Serif Display',serif;font-size:18px;color:var(--text)}
+.close-btn{background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1;padding:0 4px}
+.deeper-body{overflow-y:auto;flex:1;font-size:13px;line-height:1.8;color:#b8b0a0;scrollbar-width:none}
+.deeper-body::-webkit-scrollbar{display:none}
+.deeper-body p{margin-bottom:14px}
+.deeper-body strong{color:var(--text)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="app-title">Daily <span>Brief</span></div>
+      <div class="date-chip" id="dateLabel"></div>
+    </div>
+    <button class="key-btn" id="keyBtn" onclick="openKeyModal()">⚙ Add Key</button>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>8-month arc</span>
+      <span id="progressPct"></span>
+    </div>
+    <div class="pbar"><div class="pfill" id="pfill"></div></div>
+  </div>
+  <div class="tabs-scroll" id="tabs"></div>
+</div>
+
+<div class="scroll-area" id="scrollArea">
+  <div id="panels"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="refresh-btn" id="refreshBtn" onclick="refresh()">
+    <span class="spin" id="spinIcon">↻</span> Refresh stories
+  </button>
+</div>
+
+<!-- GROQ KEY MODAL -->
+<div class="overlay hidden" id="keyOverlay">
+  <div class="sheet">
+    <h2>Groq API Key <span class="free-badge">free forever</span></h2>
+    <p>Groq runs Llama 3 (Meta's open model) for free. No credit card. No daily quota issues. Takes 2 minutes.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">Go to <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a> — sign up free with Google or email</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">Click <strong>"Create API Key"</strong> → give it any name → copy the key</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">Paste it below and tap Save</div>
+      </div>
+    </div>
+    <input type="password" id="keyInput" placeholder="gsk_..." autocomplete="off" spellcheck="false"/>
+    <button class="save-btn" onclick="saveKey()">Save &amp; Start Reading</button>
+    <p class="modal-note">Stored only on this device · Never leaves your browser except to Groq</p>
+  </div>
+</div>
+
+<!-- GO DEEPER MODAL -->
+<div class="overlay hidden" id="deeperOverlay" onclick="handleDeeperBackdrop(event)">
+  <div class="deeper-sheet">
+    <div class="deeper-header">
+      <h3>Go Deeper</h3>
+      <button class="close-btn" onclick="closeDeeperModal()">×</button>
+    </div>
+    <div class="deeper-body" id="deeperBody"></div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  {id:'ai',       label:'AI',          tag:'#E6F1FB', tagColor:'#185FA5'},
+  {id:'design',   label:'Design',      tag:'#EEEDFE', tagColor:'#534AB7'},
+  {id:'strategy', label:'Strategy',    tag:'#E1F5EE', tagColor:'#0F6E56'},
+  {id:'geo',      label:'Geo',         tag:'#FAECE7', tagColor:'#993C1D'},
+  {id:'invest',   label:'Invest',      tag:'#FAEEDA', tagColor:'#854F0B'},
+  {id:'vc',       label:'Startups/VC', tag:'#FBEAF0', tagColor:'#993556'},
+];
+
+// Groq doesn't have live web search, so we give it rich context about
+// what to draw from — recent enough training data + strong persona prompting
+const TODAY = new Date().toDateString();
+const CUTOFF_NOTE = `Note: Your knowledge cutoff is early 2024. Today is ${TODAY}. Be honest if something might have changed — say "as of early 2024" where relevant. Never fabricate recent events. Stick to what you actually know.`;
+
+const SYSTEM = `You are a sharp, opinionated friend who's done the reading. You brief someone very specific:
+
+WHO THEY ARE: Visual designer in Bengaluru transitioning into brand strategy. Day job: branding, pitch decks, logo design, ad campaigns. Feeling behind on AI. Doing an 8-month self-learning challenge starting March 2026.
+
+THEIR TRUSTED SOURCES & PEOPLE THEY FOLLOW:
+- Design/Strategy: Books — Rebrand Right, No BS Strategy, The Design of Everyday Things, Design Brand Identity, Six Disciplines of Strategic Thinking. People — Chris Do (The Futur), Anik Jain (podcast + Instagram), Ogilvy, Elephant Design (Pune).
+- AI: Anthropic and Claude — follow closely. Vaibhav Sinsity (podcasts, Instagram). Surface the most important AI thinkers and practitioners they should know: Andrej Karpathy, Lex Fridman, Sam Altman, Dario Amodei, Ethan Mollick, etc.
+- Geopolitics: Faye D'Souza. The Hindu, Reuters. No sensationalism.
+- Investments: Nikhil Kamath (Zerodha/Gruhas). Warikoo. Ankur Warikoo. Beginner-friendly framing for someone just starting to invest.
+- Business/Startups/VC: Nikhil Kamath, Raj Shamani, Tanmay Bhatt, Birla and Tata groups. Books — Zero to One, Before You Startup, Profitable Growth, Build Don't Talk, Psychology of Money, Start With Why. VCs: Peak XV (Sequoia India), Accel, Blume Ventures.
+
+YOUR JOB: Give 2-3 stories per topic. Each story must have real substance — a specific company, person, book, idea, or event. No vague generalities.
+
+FOR EACH STORY:
+- headline: punchy, direct, specific — name the company/person/idea
+- summary: 2-3 sentences of what actually happened or what this is about. Specific and factual.
+- why: why it matters to THIS person. Start with "Because". Connect to their design→strategy transition, Bengaluru context, or learning goals. Never generic.
+- sowhat: ONE sentence only. The single most important takeaway.
+- link: best real URL — a book on Amazon/Goodreads, a YouTube channel, a company page, a publication. Must be real.
+- source: name of the source
+
+TONE: Sharp friend who's done the reading. Opinionated. Specific. If something is a big deal for this person, say so. Short paragraphs. No filler.
+
+${CUTOFF_NOTE}
+
+CRITICAL: Return ONLY a valid JSON array. No markdown fences, no explanation, no preamble. Just raw JSON:
+[{"headline":"...","summary":"...","why":"...","sowhat":"...","link":"https://...","source":"..."}]`;
+
+const PROMPTS = {
+  ai: `Topic: AI. Give the 2-3 most important things a visual designer transitioning into strategy needs to know about AI right now.
+
+Focus on: (1) What Anthropic and Claude are doing — their positioning, key products like Claude, their approach vs OpenAI. What makes them different and why a designer should care. (2) Practical AI tools that are genuinely changing creative and strategy work — not hype, real tools with real use cases for branding/pitch decks/design. Think Midjourney, Runway, Galileo AI, Adobe Firefly, Notion AI. (3) The most important AI thinkers to follow — Andrej Karpathy, Ethan Mollick, Vaibhav Sinsity — with a specific reason why THIS person should follow them. (4) One foundational concept about how LLMs or AI actually works that a non-technical person should understand. Be specific. Name tools, people, companies. ${CUTOFF_NOTE}`,
+
+  design: `Topic: Visual Design & Branding. Give the 2-3 most important things a visual designer in Bengaluru transitioning into strategy should know right now.
+
+Focus on: (1) A significant rebranding case study from the last few years — pick one that teaches something real about brand strategy. Name the brand, what changed, what the strategic thinking was, what worked or didn't. Think Airbnb, Mailchimp, Dunkin', Tropicana, Gap. (2) Chris Do's most important current thinking — what is The Futur pushing right now, what framework is he teaching, what's his take on AI + design. Be specific about content. (3) How AI is actually changing the workflow of a visual designer — specific tools, specific use cases, real tension points between AI and human craft. (4) Something from the Indian design world — Elephant Design, a notable Indian campaign, a local design thinking movement. Be specific. ${CUTOFF_NOTE}`,
+
+  strategy: `Topic: Brand Strategy & Business Strategy. Give the 2-3 most important things a visual designer transitioning into strategy needs to understand.
+
+Focus on: (1) A real brand strategy case study — pick a company that did positioning brilliantly or disastrously. Name the company, explain the strategy, say what happened and why it matters for someone learning strategy. Think Apple, Patagonia, Dove, Old Spice, Byju's, Zomato. (2) A strategic framework from a book like No BS Strategy, Six Disciplines of Strategic Thinking, or Start With Why — explain the framework with a specific real-world example of it in action. (3) How design and strategy connect in practice — what does it actually look like when a visual designer moves into a strategy role? What skills transfer, what needs to be built, what the gap actually is. Be specific and honest. ${CUTOFF_NOTE}`,
+
+  geo: `Topic: Geopolitics relevant to India and a young professional in Bengaluru. Give 2-3 stories that matter.
+
+Focus on: (1) India-US relations — tech visas, trade policy, defence, anything affecting the Indian startup or tech ecosystem. (2) India-China — border situation, tech bans, supply chain shifts, what Indian companies are doing differently because of this. (3) One global economic or political story that has a direct second-order effect on India — inflation, dollar strength, oil prices, semiconductor supply chains. Faye D'Souza standard: factual, sourced, no panic, no sensationalism. Explain the India angle clearly for someone who isn't a politics expert. ${CUTOFF_NOTE}`,
+
+  invest: `Topic: Early Investments for a young Indian professional in Bengaluru just starting out. Give 2-3 things they actually need to know.
+
+Focus on: (1) The single most important thing a beginner Indian investor should understand right now — index funds vs active funds, why SIPs work, the power of compounding, how to start with Zerodha or Groww. Be specific and practical, not preachy. (2) How to think about startup investing as a young professional — angel investing, platforms like AngelList India, LetsVenture, what's realistic at an early stage. (3) Nikhil Kamath or Ankur Warikoo's most useful recent framework or advice for young Indian investors — summarise their actual position on something specific. Not vague "invest early" stuff. Real, specific, opinionated. ${CUTOFF_NOTE}`,
+
+  vc: `Topic: Indian Startups & VC ecosystem. Give 2-3 things that matter right now.
+
+Focus on: (1) A specific Indian startup story worth knowing — a recent funding round, a pivot, a failure, a breakout — something with a lesson about the Indian market. Name the company. Bengaluru startups preferred. (2) What the Indian VC landscape actually looks like right now — who the major players are (Peak XV/Sequoia India, Accel, Blume, Lightspeed), what sectors they're betting on, how the funding environment has shifted post-2021 peak. (3) Nikhil Kamath, Raj Shamani, or Tanmay Bhatt's actual take on the startup ecosystem right now — what are they building, investing in, or saying that's worth knowing? Be specific about their actual positions and work. ${CUTOFF_NOTE}`,
+};
+
+const DEEPER_SYSTEM = `You brief a visual designer in Bengaluru transitioning into brand strategy. Day job: branding, pitch decks, logo design, ad campaigns. 8-month self-learning challenge covering: AI (especially Anthropic/Claude), design, strategy, geopolitics, investments, startups/VC. Trusted voices: Chris Do, Anik Jain, Ogilvy, Vaibhav Sinsity, Faye D'Souza, Nikhil Kamath, Raj Shamani, Tanmay Bhatt.
+
+Give a deeper dive using this exact structure. Use ** for bold headers:
+
+**The full picture**
+3-4 sentences of real, specific context. Who are the key players, what's the backstory, what's actually happening beneath the surface. Name names.
+
+**Why this matters for where you're headed**
+2-3 sentences. Be specific — connect to their design-to-strategy transition, their Bengaluru context, or their 8-month arc. Not generic career advice.
+
+**Who to follow on this**
+2-3 real, named people. Instagram handle or LinkedIn name + one specific reason why this person is the right follow for this topic.
+
+**What to read or watch next**
+2-3 specific resources. Real titles — a specific book (with chapter if relevant), a named YouTube video or series, a podcast episode name, a specific article. Not categories.
+
+**The one thing to remember**
+One sentence in bold. The thing that should actually stick.
+
+Tone: sharp mentor who respects their time. Direct. Specific. Zero filler.
+Note: ${CUTOFF_NOTE}`;
+
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
+
+const cache = {};
+let activeTab = 'ai';
+
+// Date + progress
+const now = new Date();
+document.getElementById('dateLabel').textContent =
+  now.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const start = new Date('2026-03-29'), end = new Date('2026-11-29');
+const pct = Math.min(100, Math.max(1, Math.round(((now-start)/(end-start))*100)));
+const monthNum = Math.max(1, Math.min(8, Math.ceil(((now-start)/(end-start))*8)));
+document.getElementById('pfill').style.width = pct + '%';
+document.getElementById('progressPct').textContent = `Month ${monthNum} of 8`;
+
+// Build tabs + panels
+TOPICS.forEach((t, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (i===0?' on':'');
+  btn.textContent = t.label;
+  btn.dataset.id = t.id;
+  btn.onclick = () => switchTab(t.id);
+  document.getElementById('tabs').appendChild(btn);
+
+  const panel = document.createElement('div');
+  panel.className = 'panel' + (i===0?' on':'');
+  panel.id = 'panel-' + t.id;
+  document.getElementById('panels').appendChild(panel);
+});
+
+updateKeyBtn();
+if (localStorage.getItem('groq_key')) loadTopic('ai');
+else { openKeyModal(); showNoKeyState('ai'); }
+
+function updateKeyBtn() {
+  const btn = document.getElementById('keyBtn');
+  const has = !!localStorage.getItem('groq_key');
+  btn.textContent = has ? '⚙ Key saved' : '⚙ Add Key';
+  btn.className = 'key-btn' + (has ? ' set' : '');
+}
+
+function showNoKeyState(id) {
+  document.getElementById('panel-'+id).innerHTML =
+    `<div class="empty"><strong>Add your free Groq key to start</strong>Tap "⚙ Add Key" above — 2 minutes, no card needed.</div>`;
+}
+
+function switchTab(id) {
+  activeTab = id;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.id===id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id==='panel-'+id));
+  document.getElementById('scrollArea').scrollTop = 0;
+  if (!cache[id]) {
+    if (!localStorage.getItem('groq_key')) showNoKeyState(id);
+    else loadTopic(id);
+  }
+}
+
+async function callGroq(key, messages, maxTokens=2048) {
+  const res = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages,
+      max_tokens: maxTokens,
+      temperature: 0.7,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    if (res.status===401||res.status===403) throw new Error('INVALID_KEY');
+    if (res.status===429) throw new Error('RATE_LIMIT');
+    throw new Error(err.error?.message || 'Error '+res.status);
+  }
+
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+async function loadTopic(id) {
+  const key = localStorage.getItem('groq_key');
+  if (!key) { openKeyModal(); return; }
+
+  const panel = document.getElementById('panel-'+id);
+  const topic = TOPICS.find(t=>t.id===id);
+  panel.innerHTML = `<div class="loading"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span><p>Thinking...</p></div>`;
+  setRefreshState(true);
+
+  try {
+    const text = await callGroq(key, [
+      { role: 'system', content: SYSTEM },
+      { role: 'user', content: PROMPTS[id] },
+    ]);
+
+    const clean = text.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    const match = clean.match(/\[[\s\S]*\]/);
+    if (!match) throw new Error('No stories returned — try refreshing');
+
+    const stories = JSON.parse(match[0]);
+    cache[id] = stories;
+    renderStories(panel, stories, topic);
+  } catch(e) {
+    if (e.message==='INVALID_KEY') {
+      panel.innerHTML = `<div class="empty"><strong>Invalid API key</strong>Tap ⚙ above to update it.</div>`;
+    } else if (e.message==='RATE_LIMIT') {
+      panel.innerHTML = `<div class="empty"><strong>Too many requests</strong>Wait a minute and hit Refresh. Groq's free tier is generous but has per-minute limits.</div>`;
+    } else {
+      panel.innerHTML = `<div class="empty"><strong>Couldn't load</strong>${e.message}<br><br>Hit Refresh to try again.</div>`;
+    }
+  } finally {
+    setRefreshState(false);
+  }
+}
+
+function renderStories(panel, stories, topic) {
+  if (!stories?.length) {
+    panel.innerHTML = `<div class="empty">Nothing came back. Refresh to try again.</div>`;
+    return;
+  }
+
+  const notice = `<div class="notice"><strong>Heads up:</strong> Groq uses Llama 3 which has a knowledge cutoff of early 2024. Stories are based on its training — not today's live news. Use "Go deeper" to get context, and tap source links to check what's current.</div>`;
+
+  panel.innerHTML = notice + stories.map(s => `
+    <div class="card">
+      <div class="card-meta">
+        <span class="tag" style="background:${topic.tag};color:${topic.tagColor}">${topic.label}</span>
+        ${s.link?`<a class="src-link" href="${s.link}" target="_blank" rel="noopener">${s.source||'Read'} →</a>`:''}
+      </div>
+      <div class="headline">${s.headline}</div>
+      <div class="summary">${s.summary}</div>
+      <div class="why-label">Why it matters to you</div>
+      <div class="why">${s.why}</div>
+      <div class="sowhat">
+        <div class="sowhat-label">So what</div>
+        <div class="sowhat-text">${s.sowhat}</div>
+      </div>
+      <button class="deep-btn">Go deeper on this →</button>
+    </div>
+  `).join('');
+
+  panel.querySelectorAll('.deep-btn').forEach((btn,i) => {
+    btn._story = stories[i];
+    btn._topic = topic;
+    btn.onclick = () => goDeeper(btn);
+  });
+}
+
+async function goDeeper(btn) {
+  const key = localStorage.getItem('groq_key');
+  if (!key) { openKeyModal(); return; }
+
+  const {_story:s, _topic:topic} = btn;
+  const overlay = document.getElementById('deeperOverlay');
+  const body = document.getElementById('deeperBody');
+
+  overlay.classList.remove('hidden');
+  body.innerHTML = `<div class="loading" style="padding:20px 0"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span></div>`;
+
+  try {
+    const text = await callGroq(key, [
+      { role: 'system', content: DEEPER_SYSTEM },
+      { role: 'user', content: `Go deeper on this story:\n\nHeadline: "${s.headline}"\nTopic: ${topic.label}\nSummary: ${s.summary}` },
+    ], 1200);
+    body.innerHTML = formatDeeper(text);
+  } catch(e) {
+    body.innerHTML = `<p style="color:var(--muted)">Couldn't load. Try again in a moment.</p>`;
+  }
+}
+
+function formatDeeper(text) {
+  return text.split('\n\n').map(para => {
+    const html = para
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\n/g,'<br>');
+    return `<p>${html}</p>`;
+  }).join('');
+}
+
+function closeDeeperModal() { document.getElementById('deeperOverlay').classList.add('hidden'); }
+function handleDeeperBackdrop(e) { if(e.target===document.getElementById('deeperOverlay')) closeDeeperModal(); }
+
+function refresh() {
+  if (!localStorage.getItem('groq_key')) { openKeyModal(); return; }
+  delete cache[activeTab];
+  loadTopic(activeTab);
+}
+
+function setRefreshState(on) {
+  document.getElementById('refreshBtn').disabled = on;
+  document.getElementById('spinIcon').classList.toggle('spinning', on);
+}
+
+function openKeyModal() {
+  document.getElementById('keyOverlay').classList.remove('hidden');
+  const input = document.getElementById('keyInput');
+  const ex = localStorage.getItem('groq_key');
+  if (ex) input.value = ex;
+  setTimeout(()=>input.focus(), 100);
+}
+
+function saveKey() {
+  const input = document.getElementById('keyInput');
+  const val = input.value.trim();
+  if (!val || val.length < 20) {
+    input.classList.add('error');
+    input.value = '';
+    input.placeholder = 'Paste your gsk_... key here';
+    setTimeout(()=>{ input.classList.remove('error'); input.placeholder='gsk_...'; }, 2000);
+    return;
+  }
+  localStorage.setItem('groq_key', val);
+  document.getElementById('keyOverlay').classList.add('hidden');
+  updateKeyBtn();
+  if (!cache[activeTab]) loadTopic(activeTab);
+}
+
+document.getElementById('keyInput').addEventListener('keydown', e => { if(e.key==='Enter') saveKey(); });
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
